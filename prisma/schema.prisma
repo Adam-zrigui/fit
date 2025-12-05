@@ -1,0 +1,125 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  MEMBER
+  TRAINER
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  password      String
+  role          Role      @default(MEMBER)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  programs      Program[]
+  enrollments   Enrollment[]
+  progress      Progress[]
+  nutritionPlans NutritionPlan[]
+  payments      Payment[]
+}
+
+model Program {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  price       Float
+  duration    Int
+  level       String
+  imageUrl    String?
+  trainerId   String
+  trainer     User     @relation(fields: [trainerId], references: [id])
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  workouts    Workout[]
+  enrollments Enrollment[]
+}
+
+model Workout {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  week        Int
+  day         Int
+  programId   String
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  
+  exercises   Exercise[]
+}
+
+model Exercise {
+  id          String   @id @default(cuid())
+  name        String
+  sets        Int
+  reps        String
+  videoUrl    String?
+  instructions String
+  workoutId   String
+  workout     Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  order       Int
+  
+  progress    Progress[]
+}
+
+model Enrollment {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  programId   String
+  program     Program  @relation(fields: [programId], references: [id])
+  startDate   DateTime @default(now())
+  endDate     DateTime?
+  active      Boolean  @default(true)
+  
+  @@unique([userId, programId])
+}
+
+model Progress {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  exerciseId  String
+  exercise    Exercise @relation(fields: [exerciseId], references: [id])
+  completedAt DateTime @default(now())
+  weight      Float?
+  notes       String?
+}
+
+model NutritionPlan {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  calories    Int
+  protein     Int
+  carbs       Int
+  fats        Int
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  meals       String
+  createdAt   DateTime @default(now())
+}
+
+model Payment {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  amount          Float
+  currency        String   @default("usd")
+  status          String
+  stripePaymentId String   @unique
+  createdAt       DateTime @default(now())
+}
